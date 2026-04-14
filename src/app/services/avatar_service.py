@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import time
 from typing import Any
 
@@ -9,11 +8,9 @@ from app.schemas import (
     AvatarRequest,
     AvatarResponse,
     PolishScriptOutput,
-    VisemeResponse,
 )
 from app.services.llm_service import LLMService
-from app.services.media_client import MediaClient
-from app.services.observability import timed_step, traceable
+from app.services.observability import traceable
 from app.utils.text_utils import has_pii_pattern, sanitize_script_text, sentence_count
 
 logger = get_logger("avatar_service")
@@ -44,10 +41,8 @@ class AvatarService:
     def __init__(
         self,
         llm_service: LLMService | None = None,
-        media_client: MediaClient | None = None,
     ) -> None:
         self._llm_service = llm_service or LLMService()
-        self._media_client = media_client or MediaClient()
 
     @traceable(name="polish_script_call")
     async def _polish_script(self, script_text: str, metadata: dict[str, Any]) -> str:
@@ -66,78 +61,11 @@ class AvatarService:
             return False
         return 1 <= sentence_count(script) <= 3 and not has_pii_pattern(script)
 
-    @traceable(name="merge_response")
-    async def _generate_media(
-        self, polished_script: str, metadata: dict[str, Any]
-    ) -> AvatarResponse:
-        with timed_step("merge_response", metadata):
-            tts_task = self._media_client.synthesize_tts(polished_script, metadata)
-            viseme_task = self._media_client.generate_visemes(polished_script, metadata)
-            tts_result, viseme_result = await asyncio.gather(
-                tts_task, viseme_task, return_exceptions=True
-            )
-
-            if isinstance(tts_result, Exception):
-                logger.error(
-                    "TTS branch failed",
-                    extra={
-                        "extra": {
-                            **metadata,
-                            "error": str(tts_result),
-                            "fallback_used": True,
-                        }
-                    },
-                )
-                tts_result = {"audio_url": None, "duration_ms": 0}
-
-            if isinstance(viseme_result, Exception):
-                logger.error(
-                    "Viseme branch failed",
-                    extra={
-                        "extra": {
-                            **metadata,
-                            "error": str(viseme_result),
-                            "fallback_used": True,
-                        }
-                    },
-                )
-                viseme_result = {"timestamps": [], "mouth_shapes": []}
-
-            tts_payload = (
-                tts_result
-                if isinstance(tts_result, dict)
-                else {"audio_url": None, "duration_ms": 0}
-            )
-            viseme_payload = (
-                viseme_result
-                if isinstance(viseme_result, dict)
-                else {"timestamps": [], "mouth_shapes": []}
-            )
-
-            # Validate audio URL
-            audio_url = tts_payload.get("audio_url")
-            if audio_url and not str(audio_url).startswith(("http://", "https://")):
-                logger.warning(
-                    "Invalid audio URL format, setting to None",
-                    extra={"extra": {**metadata, "url": str(audio_url)}},
-                )
-                audio_url = None
-
-            return AvatarResponse(
-                audio_url=audio_url,
-                duration_ms=int(tts_payload.get("duration_ms", 0)),
-                visemes=VisemeResponse(
-                    timestamps=list(viseme_payload.get("timestamps", [])),
-                    mouth_shapes=list(viseme_payload.get("mouth_shapes", [])),
-                ),
-                polished_script=polished_script,
-            )
-
     async def generate_avatar_payload(self, payload: AvatarRequest) -> AvatarResponse:
         total_start = time.perf_counter()
         context = payload.context
         metadata = {
-            "session_id": "unknown",  # Flow 2/3 should pass this in their own tracking
+            "session_id": "unknown",
             "product_id": context.product_id,
         }
 
@@ -153,11 +81,9 @@ class AvatarService:
         if not self._is_valid_polished_script(polished_script):
             polished_script = sanitize_script_text(payload.script_text)
 
-        response = await self._generate_media(polished_script, metadata)
-
         total_latency_ms = int((time.perf_counter() - total_start) * 1000)
         logger.info(
             "Avatar flow completed",
             extra={"extra": {**metadata, "total_latency_ms": total_latency_ms}},
         )
-        return response
+        return AvatarResponse(polished_script=polished_script)

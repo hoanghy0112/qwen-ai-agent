@@ -3,15 +3,12 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.routers.avatar import get_avatar_service
 from app.routers.faq import get_faq_service
-from app.schemas import AvatarResponse, FAQResponse, VisemeResponse
+from app.schemas import AvatarResponse, FAQResponse
 
 
 class AvatarHappyService:
     async def generate_avatar_payload(self, _payload):
         return AvatarResponse(
-            audio_url="https://cdn.example.com/audio.mp3",
-            duration_ms=2200,
-            visemes=VisemeResponse(timestamps=[0.0, 100.0], mouth_shapes=["A", "E"]),
             polished_script="This is your polished script text.",
         )
 
@@ -19,9 +16,6 @@ class AvatarHappyService:
 class AvatarDegradedService:
     async def generate_avatar_payload(self, _payload):
         return AvatarResponse(
-            audio_url=None,
-            duration_ms=0,
-            visemes=VisemeResponse(timestamps=[0.0], mouth_shapes=["A"]),
             polished_script="Fallback sanitized script.",
         )
 
@@ -62,10 +56,16 @@ def test_post_avatar_happy_path():
     )
 
     assert response.status_code == 200
-    assert response.json()["audio_url"] == "https://cdn.example.com/audio.mp3"
+    data = response.json()
+    assert "polished_script" in data
+    assert data["polished_script"] == "This is your polished script text."
+    # Verify no audio/viseme fields exist
+    assert "audio_url" not in data
+    assert "visemes" not in data
+    assert "duration_ms" not in data
 
 
-def test_post_avatar_degraded_path_audio_null():
+def test_post_avatar_degraded_path():
     app.dependency_overrides[get_avatar_service] = lambda: AvatarDegradedService()
     client = TestClient(app)
 
@@ -78,7 +78,9 @@ def test_post_avatar_degraded_path_audio_null():
     )
 
     assert response.status_code == 200
-    assert response.json()["audio_url"] is None
+    data = response.json()
+    assert "polished_script" in data
+    assert data["polished_script"] == "Fallback sanitized script."
 
 
 def test_post_chat_happy_path():

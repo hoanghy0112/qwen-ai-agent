@@ -9,46 +9,34 @@ class StubLLM:
         return PolishScriptOutput(polished_script="This is your personalized update.")
 
 
-class TimeoutTTSMedia:
-    async def synthesize_tts(self, *_args, **_kwargs):
-        raise TimeoutError("TTS timeout")
-
-    async def generate_visemes(self, *_args, **_kwargs):
-        return {"timestamps": [0.0, 100.0], "mouth_shapes": ["A", "E"]}
-
-
-class TimeoutVisemeMedia:
-    async def synthesize_tts(self, *_args, **_kwargs):
-        return {"audio_url": "https://cdn.example.com/a.mp3", "duration_ms": 1200}
-
-    async def generate_visemes(self, *_args, **_kwargs):
-        raise TimeoutError("viseme timeout")
+class FailingLLM:
+    async def invoke_json_with_retry(self, **_kwargs):
+        raise RuntimeError("LLM service unavailable")
 
 
 @pytest.mark.asyncio
-async def test_flow4_fallback_when_tts_timeout():
-    service = AvatarService(llm_service=StubLLM(), media_client=TimeoutTTSMedia())
+async def test_polish_script_success():
+    """Test that AvatarService successfully polishes a script via LLM."""
+    service = AvatarService(llm_service=StubLLM())
     payload = AvatarRequest(
-        script_text="hello", context=AvatarContext(product_id="PROD_01")
+        script_text="hello world", context=AvatarContext(product_id="PROD_01")
     )
 
     result = await service.generate_avatar_payload(payload)
 
-    assert result.audio_url is None
-    assert result.duration_ms == 0
-    assert result.visemes.timestamps == [0.0, 100.0]
+    assert result.polished_script == "This is your personalized update."
 
 
 @pytest.mark.asyncio
-async def test_flow4_fallback_when_viseme_timeout():
-    service = AvatarService(llm_service=StubLLM(), media_client=TimeoutVisemeMedia())
+async def test_polish_script_llm_failure_fallback():
+    """Test that AvatarService falls back to sanitize when LLM fails."""
+    service = AvatarService(llm_service=FailingLLM())
     payload = AvatarRequest(
-        script_text="hello", context=AvatarContext(product_id="PROD_02")
+        script_text="hello world", context=AvatarContext(product_id="PROD_02")
     )
 
     result = await service.generate_avatar_payload(payload)
 
-    assert result.audio_url == "https://cdn.example.com/a.mp3"
-    assert result.duration_ms == 1200
-    assert result.visemes.timestamps == []
-    assert result.visemes.mouth_shapes == []
+    # Should fallback to sanitized input
+    assert result.polished_script is not None
+    assert len(result.polished_script) > 0

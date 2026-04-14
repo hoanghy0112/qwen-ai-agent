@@ -39,8 +39,6 @@ class Flow3Response(BaseModel):
     allocation_vnd: int
     reasoning: str
     script: str
-    audio_url: str | None
-    duration_ms: int
     latency_ms: int
 
 
@@ -216,8 +214,6 @@ class Flow3Service:
             flow4_result = await self._avatar_service.generate_avatar_payload(avatar_request)
 
             polished_script = flow4_result.polished_script
-            audio_url = flow4_result.audio_url
-            duration_ms = flow4_result.duration_ms
 
             # Calculate latency
             latency_ms = int((time.time() - start_time) * 1000)
@@ -225,8 +221,7 @@ class Flow3Service:
             logger.info(
                 f"Flow 3 completed: session={request.session_id}, "
                 f"action={action}, "
-                f"latency={latency_ms}ms, "
-                f"audio_url={audio_url}"
+                f"latency={latency_ms}ms"
             )
 
             return Flow3Response(
@@ -236,8 +231,6 @@ class Flow3Service:
                 allocation_vnd=allocation_vnd,
                 reasoning=reasoning,
                 script=polished_script,
-                audio_url=audio_url,
-                duration_ms=duration_ms,
                 latency_ms=latency_ms,
             )
 

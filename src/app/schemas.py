@@ -1,6 +1,6 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class AvatarContext(BaseModel):
@@ -14,24 +14,8 @@ class AvatarRequest(BaseModel):
     context: AvatarContext = Field(default_factory=AvatarContext)
 
 
-class VisemeResponse(BaseModel):
-    timestamps: list[float]
-    mouth_shapes: list[str]
-
-    @model_validator(mode='after')
-    def validate_lengths(self) -> 'VisemeResponse':
-        if len(self.timestamps) != len(self.mouth_shapes):
-            raise ValueError(
-                f"timestamps ({len(self.timestamps)}) and mouth_shapes ({len(self.mouth_shapes)}) must have same length"
-            )
-        return self
-
-
 class AvatarResponse(BaseModel):
     """Output from Flow 4 back to Flow 2/3."""
-    audio_url: str | None
-    visemes: VisemeResponse
-    duration_ms: int
     polished_script: str  # Flow 2/3 need this to return to frontend
 
 

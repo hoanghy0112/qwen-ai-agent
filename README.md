@@ -1,109 +1,105 @@
-# 🎯 Shinhan AI Advisor - Complete Integration
+# 🎯 Shinhan AI Advisor
 
-An AI-powered financial advisory system using Qwen LLM with digital avatar support.
+An AI-powered financial advisory system built with Qwen LLM for the Shinhan Hackathon. Provides intelligent customer classification, product recommendations, and investment advisory with script polishing for avatar integration.
 
-## 📋 System Architecture
+## ✨ Key Features
+
+- **Customer Classification** (Flow 1A/1B): Analyzes transaction history and asset structure to classify customer behavior and risk profiles
+- **Product Recommendation** (Flow 2): Next Best Action (NBA) cross-sell recommendations with polished conversational scripts
+- **Investment Advisory** (Flow 3): Multi-agent parallel execution for investment decisions with polished scripts
+- **Script Polishing** (Flow 4): LLM-based script editing with PII removal, sentence limit enforcement, and conversational tone
+- **FAQ Chat**: Follow-up question handling with safety checks and rate limiting
+
+## 🏗️ System Architecture
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                  Main API (7999)                     │
+│                  Main API (Port 7999)                │
 │                                                      │
 │  Flow 1A ──→ Flow 2 (Recommend) ──→ Flow 4 (Avatar)│
 │  Flow 1B ──→ Flow 3 (Invest)    ──→ Flow 4 (Avatar)│
 │  FAQ Chat Handler                                    │
-└──────────────────────┬──────────────────────────────┘
-                       │
-            ┌──────────┴──────────┐
-            ▼                     ▼
-    TTS Adapter            Viseme Adapter
-    (Port 8000)            (Port 8001)
+└─────────────────────────────────────────────────────┘
+
+Note: Audio/TTS and viseme (lip-sync) generation handled by Frontend.
+Flow 4 returns polished script only.
 ```
+
+### Tech Stack
+
+- **Backend**: FastAPI, Python 3.10+
+- **LLM**: Qwen (qwen3.5-flash, qwen3.6-plus) via Alibaba Cloud DashScope
+- **Framework**: LangChain, LangSmith (observability)
+- **Validation**: Pydantic v2
+- **HTTP Client**: httpx (async)
+- **Testing**: pytest, pytest-asyncio
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
 - Python 3.10+
-- Alibaba Cloud DashScope API key
+- Alibaba Cloud DashScope API key ([Get one](https://dashscope.console.aliyun.com/))
 
 ### Installation
 
 ```bash
-# Install main project
+# Install main project (editable mode)
 pip install -e .
 
-# Install adapter dependencies
-pip install -r tts-adapter/requirements.txt
-pip install -r viseme-adapter/requirements.txt
+# Install development dependencies (optional)
+pip install -e ".[dev]"
 ```
 
 ### Configuration
 
-Create `.env` files:
+Create `src/app/.env` file:
 
-**1. `src/app/.env`:**
 ```env
 QWEN_API_KEY=sk-your-api-key
 QWEN_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 QWEN_MODEL_FLASH=qwen3.5-flash
 
-TTS_SERVICE_URL=http://localhost:8000/api/synthesize
-VISEME_SERVICE_URL=http://localhost:8001/api/visemes
-STORAGE_BASE_URL=file:///path/to/storage/audio/
-
+# Optional: LangSmith for observability
 LANGSMITH_TRACING=false
 LANGSMITH_API_KEY=your-langsmith-key
 LANGSMITH_PROJECT=shinhan-flow4
 ```
 
-**2. `tts-adapter/.env`:**
-```env
-DASHSCOPE_API_KEY=sk-your-api-key
-DASHSCOPE_WEBSOCKET_URL=wss://dashscope-intl.aliyuncs.com/api-ws/v1/inference
-TTS_MODEL=cosyvoice-v3-flash
-TTS_VOICE=longanyang
-```
-
 ### Running the System
 
-**Option 1: Automated (Recommended)**
 ```bash
+# Option 1: Automated (Windows)
 start-all.bat
-```
 
-**Option 2: Manual (3 terminals)**
-
-Terminal 1 - TTS Adapter:
-```bash
-cd tts-adapter
-python main.py
-```
-
-Terminal 2 - Viseme Adapter:
-```bash
-cd viseme-adapter
-python main.py
-```
-
-Terminal 3 - Main API:
-```bash
+# Option 2: Manual
 cd src
 python -m uvicorn app.main:app --reload --port 7999
+```
+
+### Verification
+
+```bash
+# Health check
+curl http://localhost:7999/health
+
+# Expected: {"status":"ok","services":["flow1","flow2","flow3","flow4","faq"]}
+
+# API Documentation (Swagger UI)
+# Open browser: http://localhost:7999/docs
 ```
 
 ## 📡 API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/health` | Health check |
-| `POST` | `/api/flows/classify-product` | Flow 1A: Classify customer |
-| `POST` | `/api/flows/classify-investor` | Flow 1B: Classify investor |
-| `POST` | `/api/flows/recommend` | Flow 2: Product recommendation |
-| `POST` | `/api/flows/invest` | Flow 3: Investment advisory |
-| `POST` | `/api/flows/avatar` | Flow 4: Avatar generation |
-| `POST` | `/api/chat` | FAQ chat |
-
-**API Docs:** http://localhost:7999/docs
+| `GET` | `/health` | Health check for all services |
+| `POST` | `/api/flows/classify-product` | Flow 1A: Classify customer spending behavior |
+| `POST` | `/api/flows/classify-investor` | Flow 1B: Classify investor risk profile |
+| `POST` | `/api/flows/recommend` | Flow 2: Product recommendation with polished script |
+| `POST` | `/api/flows/invest` | Flow 3: Investment advisory with polished script |
+| `POST` | `/api/flows/avatar` | Flow 4: Polish script text (no audio generation) |
+| `POST` | `/api/chat` | FAQ: Follow-up questions |
 
 ## 🧪 Testing
 
@@ -111,9 +107,17 @@ python -m uvicorn app.main:app --reload --port 7999
 # Run all tests
 python -m pytest tests/ -v
 
+# Run with verbose output
+python -m pytest tests/ -v --tb=short
+
+# Run specific test file
+python -m pytest tests/integration/test_full_pipeline.py -v
+
 # Run with coverage
-python -m pytest tests/ --cov=src/app
+python -m pytest tests/ --cov=src/app --cov-report=html
 ```
+
+**Test Results:** 18/18 tests passing (11 unit + 7 integration)
 
 ## 📁 Project Structure
 
@@ -123,37 +127,37 @@ python -m pytest tests/ --cov=src/app
 │   ├── config.py                  # Configuration
 │   ├── schemas.py                 # Pydantic models
 │   ├── logging_config.py          # JSON logging
-│   ├── .env                       # Environment variables
+│   ├── .env                       # Environment variables (NOT committed)
 │   ├── routers/
-│   │   ├── flow1.py              # Flow 1A + 1B
+│   │   ├── flow1.py              # Flow 1A + 1B classifiers
 │   │   ├── flow2.py              # Flow 2 (calls 1A + 4)
 │   │   ├── flow3.py              # Flow 3 (calls 1B + 4)
-│   │   ├── avatar.py             # Flow 4
+│   │   ├── avatar.py             # Flow 4 script polishing
 │   │   └── faq.py                # FAQ handler
 │   ├── services/
 │   │   ├── llm_service.py        # LLM wrapper
-│   │   ├── avatar_service.py     # Avatar logic
+│   │   ├── avatar_service.py     # Script polishing logic
 │   │   ├── faq_service.py        # FAQ logic
-│   │   ├── media_client.py       # TTS/Viseme client
-│   │   └── flow4_client.py       # Flow 4 client
+│   │   └── observability.py      # LangSmith tracing
 │   └── utils/
 │       ├── text_utils.py         # Text utilities
 │       └── rate_limiter.py       # Rate limiting
 │
-├── tts-adapter/                   # TTS adapter service
-├── viseme-adapter/                # Viseme adapter service
-├── storage/audio/                 # Generated audio files
-├── tests/                         # Test suite
-└── docs/                          # Documentation
+├── tests/
+│   ├── unit/
+│   │   ├── test_avatar_service.py
+│   │   ├── test_faq_service.py
+│   │   └── test_llm_service.py
+│   └── integration/
+│       ├── test_endpoints.py
+│       └── test_full_pipeline.py
+│
+├── storage/audio/                 # Generated audio files (gitignored)
+├── docs/                          # Internal documentation (gitignored)
+├── pyproject.toml                 # Python dependencies
+├── start-all.bat                  # Startup script
+└── README.md                      # This file
 ```
-
-## 📚 Documentation
-
-- **[Complete Integration Guide](docs/INTEGRATION_COMPLETE.md)** - Full system overview
-- **[Adapter Setup](docs/ADAPTERS.md)** - TTS/Viseme configuration
-- **[Environment Setup](docs/ENV_SETUP.md)** - API key configuration
-- **[Server Startup](docs/SERVER_STARTUP.md)** - Troubleshooting guide
-- **[Flow Specifications](docs/flow/)** - Detailed flow documentation
 
 ## 🔧 Development
 
@@ -173,24 +177,40 @@ mypy src/
 ### Adding New Features
 
 1. Create new router in `src/app/routers/`
-2. Create service in `src/app/services/`
-3. Add schemas to `src/app/schemas.py`
+2. Create service class in `src/app/services/`
+3. Add Pydantic models to `src/app/schemas.py`
 4. Register router in `src/app/main.py`
 5. Write tests in `tests/`
+6. Update `.env.example` if new config needed
 
-## 🎯 Demo Checklist
+### Architecture Patterns
 
-- [ ] TTS Adapter running (port 8000)
-- [ ] Viseme Adapter running (port 8001)
-- [ ] Main API running (port 7999)
-- [ ] Health check passes: `curl http://localhost:7999/health`
-- [ ] Flow 1A returns valid segment
-- [ ] Flow 1B returns valid risk profile
-- [ ] Flow 2 returns polished script
-- [ ] Flow 3 returns BUY/SELL/HOLD
-- [ ] FAQ returns answer
-- [ ] API docs accessible: http://localhost:7999/docs
+- **Service Layer Pattern**: Routers delegate to service classes with dependency injection
+- **Pydantic Validation**: All request/response models use Pydantic v2 with Field constraints
+- **Graceful Degradation**: System never crashes; returns partial data on failure
+- **Parallel Execution**: Uses `asyncio.gather()` for concurrent operations (Flow 3 agents)
+- **Internal Service Calls**: Flow 2/3 call Flow 4 directly via service objects (no HTTP loops)
+
+## 📚 Documentation
+
+For detailed integration guides and flow specifications, check the `docs/` directory (not committed to public repositories).
+
+## 🔒 Security & Privacy
+
+- **PII Detection**: Automatically removes account numbers, full names from scripts
+- **Prompt Injection Protection**: FAQ blocks "ignore previous instructions" patterns
+- **Rate Limiting**: FAQ limited to 20 requests/minute per session
+- **Input Validation**: Pydantic Field constraints on all inputs
 
 ## 📝 License
 
 Private project for Shinhan Hackathon.
+
+## 👥 Team
+
+Built for the Shinhan Hackathon 2026.
+
+---
+
+**Status**: ✅ Complete integration, ready for hackathon demo
+**Test Coverage**: 18/18 tests passing

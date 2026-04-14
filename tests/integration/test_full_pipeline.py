@@ -9,7 +9,7 @@ from app.routers.flow1 import get_flow1_service, Flow1AResponse, Flow1BResponse
 from app.routers.flow2 import get_flow2_service, Flow2Response
 from app.routers.flow3 import get_flow3_service, Flow3Response
 from app.routers.faq import get_faq_service
-from app.schemas import AvatarResponse, VisemeResponse, FAQResponse
+from app.schemas import AvatarResponse, FAQResponse
 
 client = TestClient(app)
 
@@ -38,8 +38,6 @@ class MockFlow2Service:
             product_id="test_product",
             script="Test script",
             cta="Click here",
-            audio_url="https://cdn.example.com/audio.mp3",
-            duration_ms=2000,
             latency_ms=1500,
         )
 
@@ -53,8 +51,6 @@ class MockFlow3Service:
             allocation_vnd=30000000,
             reasoning="Strong signals",
             script="Investment script",
-            audio_url="https://cdn.example.com/audio.mp3",
-            duration_ms=2000,
             latency_ms=2000,
         )
 
@@ -72,9 +68,6 @@ class MockFAQService:
 class MockAvatarService:
     async def generate_avatar_payload(self, payload):
         return AvatarResponse(
-            audio_url="https://cdn.example.com/audio.mp3",
-            visemes=VisemeResponse(timestamps=[0.0, 100.0], mouth_shapes=["A", "E"]),
-            duration_ms=2000,
             polished_script=payload.script_text,
         )
 
@@ -125,7 +118,7 @@ def test_flow2_recommend():
         data = response.json()
         assert data["product_id"] == "test_product"
         assert data["script"] == "Test script"
-        assert data["audio_url"] == "https://cdn.example.com/audio.mp3"
+        assert "audio_url" not in data
         assert data["latency_ms"] == 1500
     finally:
         app.dependency_overrides.clear()

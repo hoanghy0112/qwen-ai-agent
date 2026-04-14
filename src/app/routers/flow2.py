@@ -35,8 +35,6 @@ class Flow2Response(BaseModel):
     product_id: str
     script: str
     cta: str
-    audio_url: str | None
-    duration_ms: int
     latency_ms: int
 
 
@@ -141,16 +139,13 @@ class Flow2Service:
             flow4_result = await self._avatar_service.generate_avatar_payload(avatar_request)
 
             polished_script = flow4_result.polished_script
-            audio_url = flow4_result.audio_url
-            duration_ms = flow4_result.duration_ms
 
             # Calculate latency
             latency_ms = int((time.time() - start_time) * 1000)
 
             logger.info(
                 f"Flow 2 completed: session={request.session_id}, "
-                f"latency={latency_ms}ms, "
-                f"audio_url={audio_url}"
+                f"latency={latency_ms}ms"
             )
 
             return Flow2Response(
@@ -158,8 +153,6 @@ class Flow2Service:
                 product_id=product_id,
                 script=polished_script,
                 cta=cta_action,
-                audio_url=audio_url,
-                duration_ms=duration_ms,
                 latency_ms=latency_ms,
             )
 
