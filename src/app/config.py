@@ -20,11 +20,6 @@ class Settings(BaseSettings):
     qwen_base_url: str = Field(alias="QWEN_BASE_URL")
     qwen_model_flash: str = Field(default="qwen3.5-flash", alias="QWEN_MODEL_FLASH")
 
-    # Media Services Configuration
-    tts_service_url: str = Field(alias="TTS_SERVICE_URL")
-    viseme_service_url: str = Field(alias="VISEME_SERVICE_URL")
-    storage_base_url: str = Field(alias="STORAGE_BASE_URL")
-
     # Flow 4 Service URL (for Flow 2/3 to call)
     flow4_service_url: str = Field(
         default="http://localhost:7999/api/flows/avatar",
