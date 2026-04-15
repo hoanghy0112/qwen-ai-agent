@@ -7,6 +7,8 @@ import logging
 from typing import Literal
 from functools import lru_cache
 
+from cachetools import TTLCache
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -15,6 +17,10 @@ from app.logging_config import get_logger
 
 logger = get_logger("flow1")
 router = APIRouter()
+
+# Fix 2: TTL cache cho Flow 1A/1B — tránh LLM call lặp lại cho cùng user_token
+_flow1a_cache: TTLCache = TTLCache(maxsize=1000, ttl=300)  # 5 phút
+_flow1b_cache: TTLCache = TTLCache(maxsize=1000, ttl=300)  # 5 phút
 
 # ==========================================
 # Schemas
@@ -99,6 +105,11 @@ class Flow1Service:
 
     async def classify_product(self, request: Flow1ARequest) -> Flow1AResponse:
         """Flow 1A: Classify customer spending behavior."""
+        cache_key = request.user_token
+        if cache_key in _flow1a_cache:
+            logger.info(f"Flow 1A cache hit: user={cache_key}")
+            return _flow1a_cache[cache_key]
+
         logger.info(f"Flow 1A: Analyzing transactions for user: {request.user_token}")
 
         # TODO: Replace with actual database query
@@ -122,10 +133,16 @@ class Flow1Service:
             logger.warning(f"Flow 1A low confidence ({result.confidence}), falling back to 'general'")
             result.spending_segment = "general"
 
+        _flow1a_cache[cache_key] = result
         return result
 
     async def classify_investor(self, request: Flow1BRequest) -> Flow1BResponse:
         """Flow 1B: Classify investor risk profile."""
+        cache_key = request.user_token
+        if cache_key in _flow1b_cache:
+            logger.info(f"Flow 1B cache hit: user={cache_key}")
+            return _flow1b_cache[cache_key]
+
         logger.info(f"Flow 1B: Analyzing assets for user: {request.user_token}")
 
         # TODO: Replace with actual database query
@@ -151,6 +168,7 @@ class Flow1Service:
             result.risk_profile = "conservative"
             result.investor_segment = "low_balance"
 
+        _flow1b_cache[cache_key] = result
         return result
 
 

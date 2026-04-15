@@ -1,3 +1,4 @@
+import asyncio
 import json
 from typing import Any
 
@@ -9,6 +10,9 @@ from app.config import get_settings
 from app.services.observability import timed_step, traceable
 
 
+LLM_TIMEOUT_SECONDS = 30  # Fix 3: prevent indefinite hangs
+
+
 class LLMService:
     def __init__(self) -> None:
         settings = get_settings()
@@ -17,6 +21,8 @@ class LLMService:
             api_key=settings.qwen_api_key,
             base_url=settings.qwen_base_url,
             temperature=0.2,
+            request_timeout=LLM_TIMEOUT_SECONDS,
+            max_retries=1,
         )
 
     @traceable(name="llm_json_call")
@@ -30,12 +36,15 @@ class LLMService:
         metadata: dict[str, Any],
     ) -> BaseModel:
         with timed_step(run_name, metadata):
-            response = await self._model.ainvoke(
-                [
-                    SystemMessage(content=system_prompt),
-                    HumanMessage(content=user_prompt),
-                ],
-                config={"run_name": run_name, "metadata": metadata},
+            response = await asyncio.wait_for(
+                self._model.ainvoke(
+                    [
+                        SystemMessage(content=system_prompt),
+                        HumanMessage(content=user_prompt),
+                    ],
+                    config={"run_name": run_name, "metadata": metadata},
+                ),
+                timeout=LLM_TIMEOUT_SECONDS,
             )
 
         content = (
