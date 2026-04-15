@@ -61,7 +61,7 @@ Return JSON with exactly 5 keys:
   "action": "BUY or SELL or HOLD (string)",
   "allocation_vnd": 50000000 (integer, amount to invest),
   "reasoning": "string (brief explanation)",
-  "script": "string (max 3 sentences, conversational Vietnamese or English)",
+  "script": "string (max 3 sentences, conversational)",
   "confidence": 0.85 (float from 0.0 to 1.0)
 }
 """
@@ -128,12 +128,12 @@ class Flow3Service:
     async def invest_advisory(self, request: Flow3Request) -> Flow3Response:
         """
         Execute Flow 3: Investment Advisory
-        
+
         Pipeline:
         1. Call Flow 1B to get investor profile
         2. Run 3 market agents in parallel (News, Technical, Fundamental)
         3. Call Investment Agent (qwen3.6-plus) to generate decision + script
-        4. Call Flow 4 to polish script and generate audio/visemes
+        4. Call Flow 4 to polish script
         5. Return complete response
         """
         start_time = time.time()
@@ -204,8 +204,8 @@ class Flow3Service:
                 f"allocation={allocation_vnd} VND"
             )
 
-            # Step 4: Call Flow 4 (Polish script + generate audio/visemes)
-            logger.info(f"Calling Flow 4 to polish script and generate media")
+            # Step 4: Call Flow 4 (Polish script)
+            logger.info(f"Calling Flow 4 to polish script")
             
             avatar_request = AvatarRequest(
                 script_text=raw_script,
