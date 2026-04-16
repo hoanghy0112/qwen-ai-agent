@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.logging_config import configure_logging
@@ -11,6 +12,7 @@ from app.routers.flow2 import router as flow2_router
 from app.routers.flow3 import router as flow3_router
 from app.routers.avatar import router as avatar_router
 from app.routers.faq import router as faq_router
+from app.routers.simulation import router as simulation_router
 
 configure_logging()
 
@@ -22,6 +24,14 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Shinhan AI Advisor - Complete Integration", lifespan=lifespan)
+
+# Allow CORS for the frontend dev server
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(RequestValidationError)
@@ -48,3 +58,4 @@ app.include_router(flow2_router)
 app.include_router(flow3_router)
 app.include_router(avatar_router)
 app.include_router(faq_router)
+app.include_router(simulation_router)

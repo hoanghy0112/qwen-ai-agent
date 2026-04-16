@@ -49,12 +49,12 @@ Task: Pick the best complementary product based on the customer's transaction an
 Rules:
 - Match → recommend complementary product
 - Mismatch → address transaction need, weave segment for rapport
-- Script must be max 3 sentences with friendly, conversational tone
+- Script MUST be exactly 2 short sentences. STRICTLY under 30 words total. Be concise and punchy.
 
 Return JSON with exactly 3 keys:
 {
   "product_id": "string (product identifier)",
-  "script": "string (max 3 sentences, conversational)",
+  "script": "string (MAXIMUM 2 short sentences, under 30 words total)",
   "cta_action": "string (call-to-action button text)"
 }
 """
