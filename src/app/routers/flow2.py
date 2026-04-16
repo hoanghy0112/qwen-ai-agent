@@ -82,7 +82,7 @@ class Flow2Service:
         Pipeline:
         1. Call Flow 1A to get customer segment
         2. Call NBA Agent to generate product recommendation + script
-        3. Call Flow 4 to polish script and generate audio/visemes
+        3. Call Flow 4 to polish script
         4. Return complete response
         """
         start_time = time.time()
@@ -129,8 +129,8 @@ class Flow2Service:
             
             logger.info(f"NBA result: product={product_id}, script_length={len(raw_script)}")
 
-            # Step 3: Call Flow 4 (Polish script + generate audio/visemes)
-            logger.info(f"Calling Flow 4 to polish script and generate media")
+            # Step 3: Call Flow 4 (Polish script)
+            logger.info(f"Calling Flow 4 to polish script")
             
             avatar_request = AvatarRequest(
                 script_text=raw_script,

@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     try:
-        return Settings()
+        return Settings() #type: ignore
     except ValidationError as exc:
         message = f"Invalid environment configuration: {exc}"
         raise RuntimeError(message) from exc
