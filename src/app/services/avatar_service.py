@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -9,7 +10,6 @@ from app.schemas import (
     AvatarResponse,
     PolishScriptOutput,
 )
-from app.services.llm_service import LLMService
 from app.services.observability import traceable
 from app.utils.text_utils import has_pii_pattern, sanitize_script_text, sentence_count
 
@@ -38,22 +38,17 @@ Return valid JSON only with this schema:
 
 
 class AvatarService:
-    def __init__(
-        self,
-        llm_service: LLMService | None = None,
-    ) -> None:
-        self._llm_service = llm_service or LLMService()
+    def __init__(self) -> None:
+        pass
 
-    @traceable(name="polish_script_call")
-    async def _polish_script(self, script_text: str, metadata: dict[str, Any]) -> str:
-        output = await self._llm_service.invoke_json_with_retry(
-            system_prompt=SCRIPT_POLISH_SYSTEM_PROMPT,
-            user_prompt=f"Input script:\n{script_text}",
-            output_model=PolishScriptOutput,
-            run_name="polish_script_call",
-            metadata=metadata,
-        )
-        return output.polished_script.strip()
+    @staticmethod
+    def _polish_script_rule_based(script_text: str) -> str:
+        """Rule-based polish: sanitize PII + truncate to max 3 sentences (~0ms vs ~800ms LLM)."""
+        sanitized = sanitize_script_text(script_text)
+        # Split on sentence boundaries, keep max 3
+        sentences = re.split(r'(?<=[.!?])\s+', sanitized.strip())
+        truncated = ' '.join(sentences[:3]).strip()
+        return truncated if truncated else sanitized
 
     @staticmethod
     def _is_valid_polished_script(script: str) -> bool:
@@ -69,21 +64,15 @@ class AvatarService:
             "product_id": context.product_id,
         }
 
-        try:
-            polished_script = await self._polish_script(payload.script_text, metadata)
-        except Exception as exc:
-            logger.error(
-                "Polish script failed, using fallback sanitize",
-                extra={"extra": {**metadata, "error": str(exc), "fallback_used": True}},
-            )
-            polished_script = sanitize_script_text(payload.script_text)
+        # Fix 1: Rule-based polish (~0ms) thay cho LLM polish (~800ms)
+        polished_script = self._polish_script_rule_based(payload.script_text)
 
         if not self._is_valid_polished_script(polished_script):
             polished_script = sanitize_script_text(payload.script_text)
 
         total_latency_ms = int((time.perf_counter() - total_start) * 1000)
         logger.info(
-            "Avatar flow completed",
+            "Avatar flow completed (rule-based polish)",
             extra={"extra": {**metadata, "total_latency_ms": total_latency_ms}},
         )
         return AvatarResponse(polished_script=polished_script)
