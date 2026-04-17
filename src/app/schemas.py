@@ -24,6 +24,11 @@ class FAQContext(BaseModel):
     flow_type: Literal["recommend", "invest"]
     last_script: str | None = Field(default=None, max_length=1000)
     product_id: str | None = Field(default=None, max_length=50)
+    product_name: str | None = Field(default=None, max_length=200)
+    product_description: str | None = Field(default=None, max_length=2000)
+    product_content: str | None = Field(default=None, max_length=5000)
+    product_condition: str | None = Field(default=None, max_length=2000)
+    product_attributes: Any | None = None
     allocation: dict[str, Any] | None = None
 
 

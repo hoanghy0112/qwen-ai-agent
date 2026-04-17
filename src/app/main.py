@@ -12,7 +12,10 @@ from app.routers.flow2 import router as flow2_router
 from app.routers.flow3 import router as flow3_router
 from app.routers.avatar import router as avatar_router
 from app.routers.faq import router as faq_router
-from app.routers.simulation import router as simulation_router
+
+# NOTE: simulation.py was moved to the CRM API (NestJS) under
+# `apps/api/src/simulation` — endpoints now live at
+# `POST /simulation/alert` and `GET /simulation/check` on the CRM API.
 
 configure_logging()
 
@@ -58,4 +61,3 @@ app.include_router(flow2_router)
 app.include_router(flow3_router)
 app.include_router(avatar_router)
 app.include_router(faq_router)
-app.include_router(simulation_router)

@@ -182,7 +182,7 @@ class Flow3Service:
                 f"Fundamental: {fund_data}"
             )
 
-            invest_decision = await self._llm_service.invoke_json(
+            invest_decision = await self._llm_service.invoke_json_with_retry(
                 system_prompt=INVESTMENT_DECISION_PROMPT,
                 user_prompt=user_prompt,
                 output_model=self._create_invest_output_model(),
@@ -239,7 +239,7 @@ class Flow3Service:
             logger.error(
                 f"Flow 3 failed: session={request.session_id}, "
                 f"latency={latency_ms}ms, "
-                f"error={str(e)}",
+                f"error={repr(e)}",
                 exc_info=True,
             )
             raise

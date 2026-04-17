@@ -1,29 +1,12 @@
-from fastapi import APIRouter, Body
-from typing import Optional, Dict
-from pydantic import BaseModel
+"""Deprecated — simulation alert endpoints were moved to the CRM API.
 
-router = APIRouter(prefix="/api/simulation", tags=["simulation"])
+See `qwen-ai-crm/apps/api/src/simulation/` for the current implementation.
+This module is kept only to surface a clear error if anything still tries
+to import the old router.
+"""
 
-# In-memory storage for the active simulation alert
-# In a real app, this would be a database or a websocket broadcast
-active_alert: Dict[str, Optional[dict]] = {"current": None}
-
-class SimulationAlert(BaseModel):
-    stock_code: str
-    status: str
-    message: str
-
-@router.post("/alert")
-async def trigger_alert(alert: SimulationAlert):
-    """Trigger a mock market volatility alert."""
-    active_alert["current"] = alert.dict()
-    return {"status": "success", "alert": active_alert["current"]}
-
-@router.get("/check")
-async def check_alert():
-    """Poll for the current active simulation alert."""
-    alert = active_alert["current"]
-    # We clear the alert after it's been fetched once to simulate a push
-    # This way the frontend only sees it once
-    active_alert["current"] = None
-    return {"alert": alert}
+raise ImportError(
+    "app.routers.simulation has been removed. "
+    "Simulation alert endpoints now live in the CRM API under "
+    "`apps/api/src/simulation/` (POST /simulation/alert, GET /simulation/check)."
+)

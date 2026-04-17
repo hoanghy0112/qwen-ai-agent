@@ -26,6 +26,12 @@ class Settings(BaseSettings):
         alias="FLOW4_SERVICE_URL"
     )
 
+    # CRM API base URL (used by Flow 2 to search products via pgvector)
+    crm_api_url: str = Field(
+        default="http://localhost:3001",
+        alias="CRM_API_URL",
+    )
+
     # LangSmith Observability
     langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")
     langsmith_api_key: str = Field(alias="LANGSMITH_API_KEY")

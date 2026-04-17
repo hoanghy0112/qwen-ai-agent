@@ -38,7 +38,7 @@ _flow1b_cache: TTLCache = TTLCache(maxsize=1000, ttl=300)  # 5 phút
 
 class Flow1ARequest(BaseModel):
     user_token: str = Field(min_length=1)
-    aggregation_data: list[dict]
+    aggregation_data: list[dict] = []
 
 
 class Flow1AResponse(BaseModel):
@@ -48,7 +48,7 @@ class Flow1AResponse(BaseModel):
 
 class Flow1BRequest(BaseModel):
     user_token: str = Field(min_length=1)
-    saving_balance_history: list[dict]
+    saving_balance_history: list[dict] = []
 
 
 class Flow1BResponse(BaseModel):

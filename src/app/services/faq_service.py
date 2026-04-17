@@ -82,6 +82,16 @@ class FAQService:
             context_parts.append(f"Previous script: {payload.context.last_script}")
         if payload.context.product_id:
             context_parts.append(f"Product ID: {payload.context.product_id}")
+        if payload.context.product_name:
+            context_parts.append(f"Product Name: {payload.context.product_name}")
+        if payload.context.product_description:
+            context_parts.append(f"Product Description: {payload.context.product_description}")
+        if payload.context.product_content:
+            context_parts.append(f"Product Content: {payload.context.product_content}")
+        if payload.context.product_condition:
+            context_parts.append(f"Product Condition: {payload.context.product_condition}")
+        if payload.context.product_attributes:
+            context_parts.append(f"Product Attributes: {payload.context.product_attributes}")
         if payload.context.allocation:
             context_parts.append(f"Allocation: {payload.context.allocation}")
         if payload.context.flow_type:
