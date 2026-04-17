@@ -1,4 +1,4 @@
-# 🎯 Shinhan AI Advisor
+# 🎯 Flux AI
 
 An AI-powered financial advisory system built with Qwen LLM for the Shinhan Hackathon. Provides intelligent customer classification, product recommendations, and investment advisory with script polishing for avatar integration.
 
