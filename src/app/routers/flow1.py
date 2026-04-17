@@ -38,6 +38,7 @@ _flow1b_cache: TTLCache = TTLCache(maxsize=1000, ttl=300)  # 5 phút
 
 class Flow1ARequest(BaseModel):
     user_token: str = Field(min_length=1)
+    aggregation_data: list[dict]
 
 
 class Flow1AResponse(BaseModel):
@@ -47,6 +48,7 @@ class Flow1AResponse(BaseModel):
 
 class Flow1BRequest(BaseModel):
     user_token: str = Field(min_length=1)
+    saving_balance_history: list[dict]
 
 
 class Flow1BResponse(BaseModel):
@@ -61,7 +63,7 @@ class Flow1BResponse(BaseModel):
 # ==========================================
 
 FLOW1A_SYSTEM_PROMPT = """You are a consumer behavior analysis AI for Shinhan Bank.
-Based on transaction history, classify the customer into one group:
+Based on transaction sector aggregation data, classify the customer into one group:
 [travel_spender, tech_buyer, foodie, bill_payer, general].
 
 YOU MUST RETURN JSON format with exactly 2 keys:
@@ -72,7 +74,7 @@ YOU MUST RETURN JSON format with exactly 2 keys:
 """
 
 FLOW1B_SYSTEM_PROMPT = """You are a Shinhan Bank Wealth Management Director.
-Task: Read customer asset structure and classify according to the following rules.
+Task: Read customer saving account history and classify according to the following rules.
 
 [RISK PROFILE CLASSIFICATION]
 - "conservative": Savings > 80% of total assets.
@@ -138,6 +140,7 @@ class Flow1Service:
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Flow1AResponse] = loop.create_future()
         _flow1a_cache[cache_key] = future
+        user_prompt = f"Transaction sector aggregation: {request.aggregation_data}"
 
         try:
             logger.info(f"Flow 1A: Analyzing transactions for user: {request.user_token}")
@@ -196,6 +199,7 @@ class Flow1Service:
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Flow1BResponse] = loop.create_future()
         _flow1b_cache[cache_key] = future
+        user_prompt = f"Saving account history: {request.saving_balance_history}"
 
         try:
             logger.info(f"Flow 1B: Analyzing assets for user: {request.user_token}")
