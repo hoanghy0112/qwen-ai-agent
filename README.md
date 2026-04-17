@@ -14,11 +14,11 @@ An AI-powered financial advisory system built with Qwen LLM for the Shinhan Hack
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                  Main API (Port 7999)                │
-│                                                      │
-│  Flow 1A ──→ Flow 2 (Recommend) ──→ Flow 4 (Avatar)│
-│  Flow 1B ──→ Flow 3 (Invest)    ──→ Flow 4 (Avatar)│
-│  FAQ Chat Handler                                    │
+│                  Main API (Port 7999)               │
+│                                                     │
+│  Flow 1A ──→ Flow 2 (Recommend) ──→ Flow 4 (Avatar) │
+│  Flow 1B ──→ Flow 3 (Invest)    ──→ Flow 4 (Avatar) │
+│  FAQ Chat Handler                                   │
 └─────────────────────────────────────────────────────┘
 
 Note: Audio/TTS and viseme (lip-sync) generation handled by Frontend.
