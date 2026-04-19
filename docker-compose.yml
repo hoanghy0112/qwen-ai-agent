@@ -2,6 +2,7 @@ version: '3.8'
 
 services:
   flows:
+    image: hoanghy/qwen-ai-agent-flows:latest
     build: .
     network_mode: "host"
     env_file:
